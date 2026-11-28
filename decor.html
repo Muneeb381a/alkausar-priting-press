@@ -143,6 +143,15 @@
     .decCard-wa svg{flex-shrink:0}
 
     /* EMPTY STATE */
+    .decCard.land{aspect-ratio:4/3}
+    .decMore{display:block;margin:-3rem auto 5rem;padding:.9rem 2.6rem;font-family:"JetBrains Mono",monospace;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;background:transparent;border:1px solid var(--yellow);color:var(--yellow);cursor:pointer;transition:all .2s}
+    .decMore:hover{background:var(--yellow);color:#0a0a0a}
+    .decLb{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;flex-direction:column;gap:1rem;padding:1rem}
+    .decLb.open{display:flex}
+    .decLb img{max-width:96vw;max-height:78vh;object-fit:contain;box-shadow:0 20px 80px rgba(0,0,0,.8)}
+    .decLb-t{font-family:"Bebas Neue",sans-serif;font-size:1.5rem;letter-spacing:.08em;color:#fff}
+    .decLb-x{position:absolute;top:14px;right:20px;background:none;border:none;color:#fff;font-size:2.4rem;cursor:pointer;line-height:1}
+    .decLb .decCard-wa{padding:.6rem 1.3rem;font-size:.7rem}
     .decEmpty{grid-column:1/-1;text-align:center;padding:4rem 2rem;color:var(--txt2);font-family:"JetBrains Mono",monospace;font-size:.75rem;letter-spacing:.2em;text-transform:uppercase}
 
     /* FOOTER */
@@ -255,17 +264,18 @@
     </div>
 
     <!-- ROOM FILTERS -->
-    <div class="decFilters">
-      <button class="decFlt active" data-room="all">All Rooms</button>
-      <button class="decFlt" data-room="living">Living Room</button>
-      <button class="decFlt" data-room="bedroom">Bedroom</button>
-      <button class="decFlt" data-room="kitchen">Kitchen</button>
-      <button class="decFlt" data-room="office">Office</button>
-      <button class="decFlt" data-room="kids">Kids Room</button>
-    </div>
+    <div class="decFilters" id="decFilters"></div>
 
     <!-- GRID -->
     <div class="decGrid" id="decGrid"></div>
+    <button class="decMore" id="decMore" style="display:none">Load More</button>
+
+    <div class="decLb" id="decLb">
+      <button class="decLb-x" id="decLbX" aria-label="Close">&times;</button>
+      <img id="decLbImg" alt=""/>
+      <div class="decLb-t" id="decLbT"></div>
+      <a class="decCard-wa" id="decLbWa" target="_blank" rel="noopener"></a>
+    </div>
   </main>
 
   <!-- FOOTER -->
@@ -305,9 +315,20 @@
     const _rooms = ["living","living","living","living","living","bedroom","bedroom","bedroom","bedroom","bedroom","kitchen","kitchen","kitchen","kitchen","kitchen","office","office","office","office","office","kids","kids","kids","kids","kids"];
     const wallpaperDesigns = Array.from({length:25},(_,i)=>({
       room: _rooms[i],
+      col: "royal",
       title: `Royal Design #${51+i}`,
       img: _pdf.replace("IDX", i+1)
     }));
+    const _cols = [
+      {key:"ak",   label:"AK Collection",      from:1, to:200, pre:"AK-"},
+      {key:"ak26", label:"AK Collection 2026", from:1, to:50,  pre:"AK 2026 #"},
+      {key:"aysh", label:"Aysh Collection",    from:1, to:25,  pre:"Aysh #"}
+    ];
+    _cols.forEach(c => { for (let n=c.from; n<=c.to; n++) {
+      const id = c.key + "-" + String(n).padStart(3,"0");
+      wallpaperDesigns.push({col:c.key, land:true, title:c.pre + (c.key==="ak" ? String(n).padStart(2,"0") : n), img:`assets/designs/${id}-t.webp`, full:`assets/designs/${id}-f.webp`});
+    }});
+    const colLabels = {royal:"Royal Collection", ak:"AK Collection", ak26:"AK Collection 2026", aysh:"Aysh Collection"};
 
     const pvcDesigns = [
       {room:"living",title:"3D Wave PVC Panel",img:"https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=700&q=80"},
@@ -325,49 +346,85 @@
     const roomLabels = {living:"Living Room",bedroom:"Bedroom",kitchen:"Kitchen",office:"Office",kids:"Kids Room"};
     const wasvg = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.122 1.531 5.858L.057 23.272a.75.75 0 00.92.921l5.422-1.471A11.946 11.946 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.95 9.95 0 01-5.071-1.381l-.361-.214-3.754 1.018 1.021-3.739-.233-.374A9.952 9.952 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>`;
 
-    let activeType = "wallpaper", activeRoom = "all";
+    const FILTERS = {
+      wallpaper: [["all","All Designs"],["royal","Royal"],["ak","AK Collection"],["ak26","AK 2026"],["aysh","Aysh"]],
+      pvc: [["all","All Rooms"],["living","Living Room"],["bedroom","Bedroom"],["kitchen","Kitchen"],["office","Office"],["kids","Kids Room"]]
+    };
+    const PAGE = 24;
+    let activeType = "wallpaper", activeFlt = "all", shown = PAGE, current = [];
+    const typeName = () => activeType === "wallpaper" ? "3D Wallpaper" : "PVC Panel";
+    const labelOf = d => colLabels[d.col] || roomLabels[d.room] || d.room;
+    const waLink = d => "https://wa.me/923239062418?text=" + encodeURIComponent(`Hello! I am interested in the "${d.title}" ${typeName()} design (${labelOf(d)}). Please share details and pricing.`);
 
-    function render() {
-      const data = activeType === "wallpaper" ? wallpaperDesigns : pvcDesigns;
-      const filtered = activeRoom === "all" ? data : data.filter(d => d.room === activeRoom);
-      const grid = document.getElementById("decGrid");
-      if (!filtered.length) {
-        grid.innerHTML = `<div class="decEmpty">No designs found for this filter</div>`;
-        return;
-      }
-      grid.innerHTML = filtered.map((d, i) => {
-        const waText = encodeURIComponent(`Hello! I am interested in the "${d.title}" ${activeType === "wallpaper" ? "3D Wallpaper" : "PVC Panel"} design for ${roomLabels[d.room] || d.room}. Please share details and pricing.`);
-        return `<div class="decCard" style="animation-delay:${i*0.05}s">
+    function buildFilters() {
+      const box = document.getElementById("decFilters");
+      box.innerHTML = FILTERS[activeType].map(([k,l]) => `<button class="decFlt${k===activeFlt?" active":""}" data-f="${k}">${l}</button>`).join("");
+      box.querySelectorAll(".decFlt").forEach(btn => btn.addEventListener("click", () => {
+        activeFlt = btn.dataset.f; shown = PAGE; buildFilters(); render();
+      }));
+    }
+
+    function cardHTML(d, i) {
+      return `<div class="decCard${d.land?" land":""}" data-i="${i}" style="animation-delay:${(i%PAGE)*0.04}s">
           <div class="decCard-img" style="background-image:url('${d.img}')"></div>
           <div class="decCard-ov">
-            <div class="decCard-room">${roomLabels[d.room] || d.room}</div>
+            <div class="decCard-room">${labelOf(d)}</div>
             <div class="decCard-title">${d.title}</div>
-            <a class="decCard-wa" href="https://wa.me/923239062418?text=${waText}" target="_blank" rel="noopener" onclick="event.stopPropagation()">
+            <a class="decCard-wa" href="${waLink(d)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">
               ${wasvg} Order on WhatsApp
             </a>
           </div>
         </div>`;
-      }).join("");
-      if (typeof lucide !== "undefined") lucide.createIcons();
     }
+
+    function updateMore() {
+      const more = document.getElementById("decMore");
+      more.style.display = shown < current.length ? "block" : "none";
+      more.textContent = `Load More (${current.length - shown} remaining)`;
+    }
+
+    function render() {
+      const data = activeType === "wallpaper" ? wallpaperDesigns : pvcDesigns;
+      const key = activeType === "wallpaper" ? "col" : "room";
+      current = activeFlt === "all" ? data : data.filter(d => d[key] === activeFlt);
+      const grid = document.getElementById("decGrid");
+      if (!current.length) {
+        grid.innerHTML = `<div class="decEmpty">No designs found for this filter</div>`;
+        updateMore();
+        return;
+      }
+      grid.innerHTML = current.slice(0, shown).map(cardHTML).join("");
+      updateMore();
+    }
+
+    document.getElementById("decMore").addEventListener("click", () => {
+      const next = Math.min(shown + PAGE, current.length);
+      document.getElementById("decGrid").insertAdjacentHTML("beforeend", current.slice(shown, next).map((d, k) => cardHTML(d, shown + k)).join(""));
+      shown = next;
+      updateMore();
+    });
+
+    /* Lightbox */
+    const lb = document.getElementById("decLb");
+    document.getElementById("decGrid").addEventListener("click", e => {
+      const card = e.target.closest(".decCard"); if (!card) return;
+      const d = current[+card.dataset.i];
+      document.getElementById("decLbImg").src = d.full || d.img.replace("w_600,h_800","w_1200,h_1600");
+      document.getElementById("decLbT").textContent = d.title;
+      const wa = document.getElementById("decLbWa"); wa.href = waLink(d); wa.innerHTML = wasvg + " Order on WhatsApp";
+      lb.classList.add("open");
+    });
+    const closeLb = () => { lb.classList.remove("open"); document.getElementById("decLbImg").removeAttribute("src"); };
+    document.getElementById("decLbX").addEventListener("click", closeLb);
+    lb.addEventListener("click", e => { if (e.target === lb) closeLb(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeLb(); });
 
     document.querySelectorAll(".decTab").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".decTab").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        activeType = btn.dataset.type;
-        activeRoom = "all";
-        document.querySelectorAll(".decFlt").forEach(b => b.classList.toggle("active", b.dataset.room === "all"));
-        render();
-      });
-    });
-
-    document.querySelectorAll(".decFlt").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".decFlt").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeRoom = btn.dataset.room;
-        render();
+        activeType = btn.dataset.type; activeFlt = "all"; shown = PAGE;
+        buildFilters(); render();
       });
     });
 
@@ -376,6 +433,7 @@
       document.querySelector('[data-type="pvc"]').click();
     }
 
+    buildFilters();
     render();
 
     /* PRELOADER */
